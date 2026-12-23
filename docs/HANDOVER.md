@@ -10,15 +10,20 @@ Benchmark: both qwen3.5:4b and 2b run 100% on GPU. 4b kept as default, revisit i
 
 ## Milestone 2: api-check passed on the owner's PC (15/15); test.ps1 output not yet seen
 
-## Current milestone: 3 (upload, task queue, parsing)
-State: delivered. WAITING for test.ps1 and api-check.ps1 results from Windows.
+## Milestone 3: CLOSED (tests, api-check and real resume text confirmed on the owner's PC)
+
+## Current milestone: 4 (AI layer and Resume Intelligence)
+State: delivered. WAITING for test.ps1, api-check.ps1 and evals.resume_extraction results.
+The real model has not been run by the developer; extraction quality is unmeasured.
 Not yet on GitHub (owner will push later, as a public repository).
 
 ## File map
 - backend/app: main, health, core/ (config, database, errors), ai/ (Ollama client)
 - backend/app/auth: accounts, sessions, CSRF, attempt limit
 - backend/app/files: upload checks, parsing, storage; backend/app/worker.py: task queue
-- backend/migrations: 0001 pgvector, 0002 accounts, 0003 files
+- backend/app/ai/structured.py, backend/app/resume: extraction, rules, suggestions
+- evals/resume_extraction.py: skill F1 on invented resumes
+- backend/migrations: 0001 pgvector, 0002 accounts, 0003 files, 0004 resumes
 - backend/tests, frontend/src, evals/benchmark.py, scripts/*.ps1
 
 ## Decisions
@@ -33,4 +38,7 @@ Not yet on GitHub (owner will push later, as a public repository).
 - Parsing runs in a separate process with a 60 s timeout; stale tasks recover after 5 min.
 - Uploads are stored in data/uploads (not in Git). 5 MB, 100 files per user.
 
-## Next: Milestone 4 (AI layer and Resume Intelligence)
+- The score is rule-based; AI only extracts and rewords, with code checks on both.
+- Still to do: re-measure the slow 4b timings.
+
+## Next: Milestone 5 (Job Intelligence and skill catalogue)

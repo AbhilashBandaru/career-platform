@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import AccountPage from "./AccountPage";
 import FilesPage from "./FilesPage";
+import ResumePage from "./ResumePage";
 import { ApiError, currentAccount, logout, type Account } from "./api";
 import SignIn from "./SignIn";
 import StatusPanel from "./StatusPanel";
 
-const PAGES = { dashboard: "Dashboard", files: "Files", account: "Account" };
+const PAGES = { dashboard: "Dashboard", files: "Files", resume: "Resume", account: "Account" };
 type Page = keyof typeof PAGES;
 
 export default function App() {
@@ -66,6 +67,7 @@ export default function App() {
         {error && <p role="alert">{error}</p>}
         {page === "dashboard" && <StatusPanel />}
         {page === "files" && <FilesPage />}
+        {page === "resume" && <ResumePage />}
         {page === "account" && <AccountPage account={account} onDeleted={leave} />}
       </main>
     </div>

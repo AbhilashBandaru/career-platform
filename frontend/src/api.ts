@@ -73,3 +73,38 @@ export const fileText = async (id: string): Promise<string[]> =>
   (await (await call(`files/${id}/text`)).json()).pages;
 export const retryFile = async (id: string) => void (await call(`files/${id}/retry`, "POST"));
 export const deleteFile = async (id: string) => void (await call(`files/${id}`, "DELETE"));
+
+export type Education = { institution: string; degree: string; years: string };
+export type Experience = { title: string; organisation: string; dates: string; bullets: string[] };
+export type Project = { name: string; technologies: string[]; bullets: string[] };
+export type ResumeData = {
+  name: string; email: string; phone: string; links: string[]; summary: string; skills: string[];
+  education: Education[]; experience: Experience[]; projects: Project[]; certifications: string[];
+};
+type Job = { status: "queued" | "running" | "succeeded" | "failed"; error: string | null } | null;
+export type Finding = {
+  id: string; rule: string; message: string; evidence: string;
+  suggestion: string | null; decision: "pending" | "accepted" | "rejected";
+};
+export type Version = {
+  id: string; resume_id: string; number: number; confirmed: boolean; data: ResumeData | null;
+  unverified: string[]; extraction: Job; suggestions: Job; score: number | null;
+  rules: { rule: string; points: number; maximum: number }[]; findings: Finding[];
+};
+export type ResumeItem = {
+  id: string; title: string; file_id: string;
+  versions: { id: string; number: number; confirmed: boolean; score: number | null }[];
+};
+
+const version = async (path: string, method = "GET", body?: unknown): Promise<Version> =>
+  (await call(`resumes/${path}`, method, body)).json();
+export const listResumes = async (): Promise<ResumeItem[]> => (await call("resumes")).json();
+export const createResume = async (file_id: string): Promise<Version> =>
+  (await call("resumes", "POST", { file_id })).json();
+export const getVersion = (id: string) => version(`versions/${id}`);
+export const saveVersion = (id: string, data: ResumeData) => version(`versions/${id}`, "PUT", data);
+export const versionAction = (id: string, action: "retry" | "analyse" | "suggest" | "apply") =>
+  version(`versions/${id}/${action}`, "POST");
+export const decide = (id: string, decision: Finding["decision"]) =>
+  version(`findings/${id}/decision`, "POST", { decision });
+export const deleteResume = async (id: string) => void (await call(`resumes/${id}`, "DELETE"));

@@ -30,14 +30,16 @@ class OllamaClient:
     def running_models(self) -> list[dict]:
         return self._request("GET", "/api/ps", timeout=5).get("models", [])
 
-    def chat(self, model: str, prompt: str, schema: dict | None = None) -> dict:
+    def chat(self, model: str, prompt: str, schema: dict | None = None,
+             max_tokens: int = 800, timeout: float = 600) -> dict:
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": prompt}],
             "stream": False,
             "think": False,
-            "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 800},
+            "options": {"temperature": 0, "num_ctx": 8192, "num_predict": max_tokens},
+            "keep_alive": "10m",
         }
         if schema:
             payload["format"] = schema
-        return self._request("POST", "/api/chat", timeout=600, json=payload)
+        return self._request("POST", "/api/chat", timeout=timeout, json=payload)

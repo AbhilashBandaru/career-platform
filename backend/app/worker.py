@@ -1,4 +1,4 @@
-"""Background worker: takes queued files one at a time and extracts their text.
+"""Background worker: runs queued tasks one at a time (file reading and AI work).
 
 Run with: python -m app.worker
 """
@@ -14,14 +14,16 @@ from pathlib import Path
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.ai.structured import AIError
 from app.core import database
 from app.core.config import get_settings
 from app.files import storage
 from app.files.models import FileText, StoredFile, Task
 from app.files.parsing import ParseError
+from app.resume import service as resume
 
 MAX_ATTEMPTS = 3
-STALE_AFTER = timedelta(minutes=5)  # longer than the parse timeout
+STALE_AFTER = timedelta(minutes=8)  # longer than two AI calls or one parse
 BACKEND = Path(__file__).resolve().parents[1]
 logger = logging.getLogger("worker")
 
@@ -75,6 +77,20 @@ def finish(db: Session, task_id: uuid.UUID, status: str, error: str | None = Non
     db.commit()
 
 
+def execute(db: Session, task: Task) -> None:
+    """Do the work for one claimed task and record success."""
+    if task.type == "parse":
+        file = db.get(StoredFile, task.file_id)
+        if not file:
+            return
+        path, kind = storage.path_for(file.user_id, file.id), file.kind
+        db.commit()  # do not hold a transaction open while working
+        finish(db, task.id, "succeeded", pages=run_parser(path, kind))
+    else:
+        resume.run_task(db, task.type, task.version_id)
+        finish(db, task.id, "succeeded")
+
+
 def run_once() -> bool:
     """Process one task. Returns False when there was nothing to do."""
     with Session(database.get_engine(), expire_on_commit=False) as db:
@@ -82,14 +98,10 @@ def run_once() -> bool:
         task = claim(db)
         if not task:
             return False
-        file = db.get(StoredFile, task.file_id)
-        if not file:
-            return True
-        path, kind = storage.path_for(file.user_id, file.id), file.kind
-        db.commit()  # do not hold a transaction open while parsing
         try:
-            finish(db, task.id, "succeeded", pages=run_parser(path, kind))
-        except ParseError as exc:  # retrying would give the same answer
+            execute(db, task)
+        except (ParseError, AIError) as exc:  # expected failures with a safe message
+            db.rollback()
             finish(db, task.id, "failed", str(exc))
         except Exception:
             logger.exception("Task %s failed", task.id)

@@ -15,7 +15,7 @@ def test_migration_and_vector_search(temp_database_url, monkeypatch):
     assert database.check_database()[0] is False  # not migrated yet
     command.upgrade(config, "head")
     assert database.check_database()[0] is True
-    assert {"users", "sessions", "audit_events", "files", "file_texts", "tasks"} <= set(inspect(engine).get_table_names())
+    assert {"users", "sessions", "audit_events", "files", "file_texts", "tasks", "resumes", "resume_versions"} <= set(inspect(engine).get_table_names())
     with engine.connect() as connection:
         distance = connection.execute(text("SELECT '[1,0]'::vector <=> '[0,1]'::vector")).scalar()
     assert distance == pytest.approx(1.0)

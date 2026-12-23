@@ -8,8 +8,9 @@ $password = "temporary-check-password"
 $script:failures = 0
 
 function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
+    # A failed check prints in red and the script carries on.
     $request = @{ Uri = "$base/$Path"; Method = $Method; WebSession = $web; Headers = $Headers; UseBasicParsing = $true }
-    if ($null -ne $Body) { $request.Body = ($Body | ConvertTo-Json); $request.ContentType = "application/json" }
+    if ($null -ne $Body) { $request.Body = ($Body | ConvertTo-Json -Depth 10); $request.ContentType = "application/json" }
     $content = $null
     try {
         $response = Invoke-WebRequest @request
@@ -84,6 +85,41 @@ Test-Call "retry a good file" 409 POST "$id/retry" $null $csrf | Out-Null
 Test-Call "unknown file id" 404 GET "files/00000000-0000-0000-0000-000000000000" | Out-Null
 Test-Call "malformed file id" 422 GET "files/123" | Out-Null
 Test-Call "list limit too high" 422 GET "files?limit=101" | Out-Null
+
+# ---- resume (uses the real AI model) ----
+$base = "http://127.0.0.1:8000/api/v1"
+$resumeText = "Asha Verma`nasha@example.com`nSkills: Python, SQL, Git`nProjects: Library API`nWas responsible for testing the library API"
+$cv = Send-File "upload sample resume" 201 "sample-resume.txt" $resumeText
+foreach ($second in 1..30) {
+    if ((Invoke-RestMethod -Uri "$base/files/$($cv.id)" -WebSession $web).status -eq "succeeded") { break }
+    Start-Sleep -Seconds 1
+}
+Test-Call "resume: missing file id" 422 POST "resumes" @{} $csrf | Out-Null
+Test-Call "resume: wrong type" 422 POST "resumes" @{ file_id = 5 } $csrf | Out-Null
+Test-Call "resume: unknown file" 404 POST "resumes" @{ file_id = "00000000-0000-0000-0000-000000000000" } $csrf | Out-Null
+$version = Test-Call "resume: create" 201 POST "resumes" @{ file_id = $cv.id } $csrf
+Test-Call "resume: duplicate" 409 POST "resumes" @{ file_id = $cv.id } $csrf | Out-Null
+$v = "resumes/versions/$($version.id)"
+Write-Host "Waiting for the AI model (up to 4 minutes)..."
+foreach ($i in 1..80) {
+    $version = Invoke-RestMethod -Uri "$base/$v" -WebSession $web
+    if ($version.extraction.status -in "succeeded", "failed") { break }
+    Start-Sleep -Seconds 3
+}
+if ($version.data) { Write-Host "[PASS] AI read the resume (name: $($version.data.name))" -ForegroundColor Green }
+else { Write-Host "[FAIL] AI extraction: $($version.extraction.status) $($version.extraction.error)" -ForegroundColor Red; $script:failures++ }
+if ($version.data) {
+    Test-Call "resume: analyse before review" 409 POST "$v/analyse" $null $csrf | Out-Null
+    Test-Call "resume: invalid details" 422 PUT $v @{ name = "x" } $csrf | Out-Null
+    Test-Call "resume: save review" 200 PUT $v $version.data $csrf | Out-Null
+    $result = Test-Call "resume: analyse" 200 POST "$v/analyse" $null $csrf
+    Write-Host "       score: $($result.score)/100"
+    Test-Call "resume: apply with nothing accepted" 409 POST "$v/apply" $null $csrf | Out-Null
+}
+Test-Call "resume: unknown version" 404 GET "resumes/versions/00000000-0000-0000-0000-000000000000" | Out-Null
+Test-Call "resume: delete" 204 DELETE "resumes/$($version.resume_id)" $null $csrf | Out-Null
+Test-Call "resume: deleted" 404 GET $v | Out-Null
+
 Test-Call "delete file" 204 DELETE $id $null $csrf | Out-Null
 Test-Call "deleted file" 404 GET $id | Out-Null
 $base = "http://127.0.0.1:8000/api/v1/auth"
