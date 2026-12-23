@@ -1,0 +1,18 @@
+:root {
+  color-scheme: light dark;
+  --page: #f3f6f8; --ink: #14283d; --line: #c9d5de; --good: #0d7a68; --bad: #b3362c;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #101c29; --ink: #e8eef3; --line: #33475a; --good: #4cc9b0; --bad: #ff8a7d; }
+}
+body { margin: 0; background: var(--page); color: var(--ink); line-height: 1.6; }
+main { max-width: 34rem; margin: 12vh auto; padding: 0 1.25rem; }
+h1 { font-size: 2rem; margin: 0 0 0.5rem; }
+ul { list-style: none; padding: 0; }
+li { display: flex; flex-direction: column; border-left: 4px solid var(--line); padding: 0.25rem 1rem; margin: 1rem 0; }
+li.good { border-color: var(--good); }
+li.bad { border-color: var(--bad); }
+button { font: inherit; padding: 0.5rem 1rem; color: var(--page); background: var(--ink); border: 0; border-radius: 4px; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: wait; }
+button:focus-visible { outline: 3px solid var(--good); outline-offset: 2px; }
