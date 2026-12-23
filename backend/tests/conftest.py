@@ -54,11 +54,12 @@ def migrated_engine():
 
 
 @pytest.fixture
-def db_engine(migrated_engine, monkeypatch):
+def db_engine(migrated_engine, monkeypatch, tmp_path):
     """An empty, migrated database that the app uses for this test."""
     with migrated_engine.begin() as connection:
         connection.execute(text("TRUNCATE users CASCADE"))
     monkeypatch.setattr(database, "get_engine", lambda: migrated_engine)
+    monkeypatch.setattr(get_settings(), "upload_dir", tmp_path / "uploads")
     password_attempts.clear()
     return migrated_engine
 

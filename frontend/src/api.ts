@@ -14,14 +14,15 @@ export class ApiError extends Error {
 
 async function call(path: string, method = "GET", body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData; // the browser sets this header itself for files
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (method !== "GET") headers["X-CSRF-Token"] = csrfToken;
   let response: Response;
   try {
-    response = await fetch(`/api/v1/auth/${path}`, {
+    response = await fetch(`/api/v1/${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "Cannot reach the server. Check that the app is running.");
@@ -39,17 +40,17 @@ async function signedIn(response: Response): Promise<Account> {
   return data.user;
 }
 
-export const currentAccount = async () => signedIn(await call("me"));
+export const currentAccount = async () => signedIn(await call("auth/me"));
 export const register = async (email: string, password: string) =>
-  signedIn(await call("register", "POST", { email, password }));
+  signedIn(await call("auth/register", "POST", { email, password }));
 export const login = async (email: string, password: string) =>
-  signedIn(await call("login", "POST", { email, password }));
-export const logout = async () => void (await call("logout", "POST"));
+  signedIn(await call("auth/login", "POST", { email, password }));
+export const logout = async () => void (await call("auth/logout", "POST"));
 export const changePassword = async (current_password: string, new_password: string) =>
-  void (await call("password", "POST", { current_password, new_password }));
-export const exportData = async (): Promise<unknown> => (await call("export")).json();
+  void (await call("auth/password", "POST", { current_password, new_password }));
+export const exportData = async (): Promise<unknown> => (await call("auth/export")).json();
 export const deleteAccount = async (password: string) =>
-  void (await call("me", "DELETE", { password }));
+  void (await call("auth/me", "DELETE", { password }));
 
 export async function fetchHealth(): Promise<Health> {
   const response = await fetch("/api/v1/health");
@@ -57,3 +58,18 @@ export async function fetchHealth(): Promise<Health> {
   if (!response.ok && response.status !== 503) throw new Error("Unexpected response");
   return response.json();
 }
+
+export type FileItem = {
+  id: string; name: string; size: number; error: string | null;
+  status: "queued" | "running" | "succeeded" | "failed";
+};
+export const listFiles = async (): Promise<FileItem[]> => (await call("files?limit=100")).json();
+export const uploadFile = async (file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  await call("files", "POST", form);
+};
+export const fileText = async (id: string): Promise<string[]> =>
+  (await (await call(`files/${id}/text`)).json()).pages;
+export const retryFile = async (id: string) => void (await call(`files/${id}/retry`, "POST"));
+export const deleteFile = async (id: string) => void (await call(`files/${id}`, "DELETE"));

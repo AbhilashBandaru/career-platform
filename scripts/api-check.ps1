@@ -16,7 +16,7 @@ function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
         $status = [int]$response.StatusCode
         $content = $response.Content
     } catch {
-        if (-not $_.Exception.Response) { throw "Cannot reach the app. Run scripts\start.ps1 first." }
+        if (-not $_.Exception.Response) { throw "Request '$Name' got no answer: $($_.Exception.Message)" }
         $status = [int]$_.Exception.Response.StatusCode
     }
     if ($status -eq $Expected) { Write-Host "[PASS] $Name ($status)" -ForegroundColor Green }
@@ -25,6 +25,7 @@ function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
 }
 
 $account = Test-Call "register" 201 POST "register" @{ email = $email; password = $password }
+if (-not $account) { throw "Registration failed. Is the latest version of the app running? Restart scripts\start.ps1." }
 $csrf = @{ "X-CSRF-Token" = $account.csrf_token }
 Test-Call "duplicate email" 409 POST "register" @{ email = $email; password = $password } | Out-Null
 Test-Call "missing password" 422 POST "register" @{ email = $email } | Out-Null
@@ -39,6 +40,54 @@ Test-Call "signed out" 401 GET "me" | Out-Null
 Test-Call "wrong password" 401 POST "login" @{ email = $email; password = "not-the-password" } | Out-Null
 $account = Test-Call "login" 200 POST "login" @{ email = $email; password = $password }
 $csrf = @{ "X-CSRF-Token" = $account.csrf_token }
+
+# ---- files ----
+$files = "http://127.0.0.1:8000/api/v1/files"
+function Send-File($Name, $Expected, $FileName, $Text) {
+    $boundary = [guid]::NewGuid().ToString("N")
+    $body = "--$boundary`r`nContent-Disposition: form-data; name=`"file`"; filename=`"$FileName`"`r`n" +
+            "Content-Type: application/octet-stream`r`n`r`n$Text`r`n--$boundary--`r`n"
+    try {
+        $response = Invoke-WebRequest -Uri $files -Method POST -WebSession $web -Headers $csrf -UseBasicParsing `
+            -ContentType "multipart/form-data; boundary=$boundary" -Body ([Text.Encoding]::ASCII.GetBytes($body))
+        $status = [int]$response.StatusCode
+    } catch {
+        if (-not $_.Exception.Response) { throw "Request '$Name' got no answer: $($_.Exception.Message)" }
+        $status = [int]$_.Exception.Response.StatusCode
+        $response = $null
+    }
+    if ($status -eq $Expected) { Write-Host "[PASS] $Name ($status)" -ForegroundColor Green }
+    else { Write-Host "[FAIL] $Name : expected $Expected, got $status" -ForegroundColor Red; $script:failures++ }
+    if ($response) { return $response.Content | ConvertFrom-Json }
+}
+
+$file = Send-File "upload text file" 201 "notes.txt" "Python and SQL"
+Send-File "duplicate file" 409 "copy.txt" "Python and SQL" | Out-Null
+Send-File "wrong type" 415 "tool.exe" "MZ" | Out-Null
+Send-File "fake PDF" 415 "fake.pdf" "not a pdf" | Out-Null
+Send-File "empty file" 400 "empty.txt" "" | Out-Null
+Send-File "over 5 MB" 413 "big.txt" ("x" * (5 * 1024 * 1024 + 1)) | Out-Null
+
+$id = "files/$($file.id)"
+$base = "http://127.0.0.1:8000/api/v1"
+$state = $null
+foreach ($second in 1..30) {
+    $state = (Invoke-RestMethod -Uri "$base/$id" -WebSession $web).status
+    if ($state -eq "succeeded" -or $state -eq "failed") { break }
+    Start-Sleep -Seconds 1
+}
+if ($state -eq "succeeded") { Write-Host "[PASS] worker processed the file" -ForegroundColor Green }
+else { Write-Host "[FAIL] file status is '$state'. Is the worker window open?" -ForegroundColor Red; $script:failures++ }
+
+Test-Call "read text" 200 GET "$id/text" | Out-Null
+Test-Call "retry a good file" 409 POST "$id/retry" $null $csrf | Out-Null
+Test-Call "unknown file id" 404 GET "files/00000000-0000-0000-0000-000000000000" | Out-Null
+Test-Call "malformed file id" 422 GET "files/123" | Out-Null
+Test-Call "list limit too high" 422 GET "files?limit=101" | Out-Null
+Test-Call "delete file" 204 DELETE $id $null $csrf | Out-Null
+Test-Call "deleted file" 404 GET $id | Out-Null
+$base = "http://127.0.0.1:8000/api/v1/auth"
+
 Test-Call "delete account" 204 DELETE "me" @{ password = $password } $csrf | Out-Null
 Test-Call "deleted account" 401 POST "login" @{ email = $email; password = $password } | Out-Null
 

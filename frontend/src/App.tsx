@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import AccountPage from "./AccountPage";
+import FilesPage from "./FilesPage";
 import { ApiError, currentAccount, logout, type Account } from "./api";
 import SignIn from "./SignIn";
 import StatusPanel from "./StatusPanel";
 
+const PAGES = { dashboard: "Dashboard", files: "Files", account: "Account" };
+type Page = keyof typeof PAGES;
+
 export default function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [checking, setChecking] = useState(true);
-  const [page, setPage] = useState<"dashboard" | "account">("dashboard");
+  const [page, setPage] = useState<Page>("dashboard");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -50,17 +54,19 @@ export default function App() {
     <div className="shell">
       <nav aria-label="Main">
         <strong>Career Intelligence</strong>
-        {(["dashboard", "account"] as const).map((name) => (
+        {(Object.keys(PAGES) as Page[]).map((name) => (
           <button key={name} aria-current={page === name ? "page" : undefined}
             onClick={() => setPage(name)}>
-            {name === "dashboard" ? "Dashboard" : "Account"}
+            {PAGES[name]}
           </button>
         ))}
         <button onClick={() => void signOut()}>Sign out</button>
       </nav>
       <main>
         {error && <p role="alert">{error}</p>}
-        {page === "dashboard" ? <StatusPanel /> : <AccountPage account={account} onDeleted={leave} />}
+        {page === "dashboard" && <StatusPanel />}
+        {page === "files" && <FilesPage />}
+        {page === "account" && <AccountPage account={account} onDeleted={leave} />}
       </main>
     </div>
   );

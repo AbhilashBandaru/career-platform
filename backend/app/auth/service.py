@@ -9,6 +9,7 @@ from app.auth import repository, security
 from app.auth.models import User, UserSession
 from app.core.config import get_settings
 from app.core.errors import ApiError
+from app.files import service as files
 
 
 def _now() -> datetime:
@@ -103,6 +104,7 @@ def export_data(db: Session, user: User) -> dict:
              "revoked_at": s.revoked_at.isoformat() if s.revoked_at else None}
             for s in repository.list_sessions(db, user.id)
         ],
+        "files": files.export_files(db, user.id),
         "activity": [{"action": e.action, "at": e.created_at.isoformat()}
                      for e in repository.list_events(db, user.id)],
     }
@@ -110,5 +112,7 @@ def export_data(db: Session, user: User) -> dict:
 
 def delete_account(db: Session, user: User, password: str) -> None:
     _confirm_password(user, password)
-    db.delete(user)  # the database removes the user's sessions and events too
+    user_id = user.id
+    db.delete(user)  # the database removes everything the user owns
     db.commit()
+    files.remove_user_folder(user_id)

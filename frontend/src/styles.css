@@ -33,3 +33,5 @@ button.danger { background: var(--bad); }
   .shell { grid-template-columns: 1fr; }
   .shell nav { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
 }
+.actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; border: 1px solid var(--line); padding: 1rem; }

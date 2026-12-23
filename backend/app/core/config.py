@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     # Set to true only when the app is served over HTTPS.
     cookie_secure: bool = False
     session_days: int = 7
+    upload_dir: Path = ENV_FILE.parent / "data" / "uploads"
+    max_upload_bytes: int = 5 * 1024 * 1024
+    max_files_per_user: int = 100
+    parse_timeout_seconds: int = 60
     # Browser pages allowed to send changes to the API.
     allowed_origins: list[str] = [
         "http://127.0.0.1:5173", "http://localhost:5173",
