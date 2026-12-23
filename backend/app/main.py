@@ -8,13 +8,14 @@ from app.core.errors import install_error_handling
 from app.files.routes import limit_upload_size
 from app.files.routes import router as files_router
 from app.health import router as health_router
+from app.jobs.routes import router as jobs_router
 from app.resume.routes import router as resume_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AI Career Intelligence Platform", version="0.4.0")
+    app = FastAPI(title="AI Career Intelligence Platform", version="0.5.0")
     app.middleware("http")(limit_upload_size)  # inside error handling, before body parsing
     install_error_handling(app)
     # Rejects requests addressed to any other host name (DNS rebinding protection).
@@ -23,6 +24,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(files_router)
     app.include_router(resume_router)
+    app.include_router(jobs_router)
     return app
 
 

@@ -12,9 +12,12 @@ Benchmark: both qwen3.5:4b and 2b run 100% on GPU. 4b kept as default, revisit i
 
 ## Milestone 3: CLOSED (tests, api-check and real resume text confirmed on the owner's PC)
 
-## Current milestone: 4 (AI layer and Resume Intelligence)
-State: delivered. WAITING for test.ps1, api-check.ps1 and evals.resume_extraction results.
-The real model has not been run by the developer; extraction quality is unmeasured.
+## Milestone 4: CLOSED (tests and api-check passed on the owner's PC)
+evals: qwen3.5:4b skill F1 1.00 (4 cases); qwen3.5:2b 0.50, dropped as a fallback.
+No feedback yet on extraction from the owner's own resume beyond "fine".
+
+## Current milestone: 5 (Job Intelligence)
+State: delivered. WAITING for test.ps1, api-check.ps1 and evals.job_extraction results.
 Not yet on GitHub (owner will push later, as a public repository).
 
 ## File map
@@ -22,8 +25,9 @@ Not yet on GitHub (owner will push later, as a public repository).
 - backend/app/auth: accounts, sessions, CSRF, attempt limit
 - backend/app/files: upload checks, parsing, storage; backend/app/worker.py: task queue
 - backend/app/ai/structured.py, backend/app/resume: extraction, rules, suggestions
+- backend/app/jobs: catalogue (skills.py), matching.py, service
 - evals/resume_extraction.py: skill F1 on invented resumes
-- backend/migrations: 0001 pgvector, 0002 accounts, 0003 files, 0004 resumes
+- backend/migrations: 0001 pgvector, 0002 accounts, 0003 files, 0004 resumes, 0005 jobs
 - backend/tests, frontend/src, evals/benchmark.py, scripts/*.ps1
 
 ## Decisions
@@ -41,4 +45,8 @@ Not yet on GitHub (owner will push later, as a public repository).
 - The score is rule-based; AI only extracts and rewords, with code checks on both.
 - Still to do: re-measure the slow 4b timings.
 
-## Next: Milestone 5 (Job Intelligence and skill catalogue)
+- Skill catalogue is a code file, not database tables. Partial match = curated related skill;
+  embedding similarity can be added with Milestone 6.
+- Years of experience are entered by the user, not guessed from dates.
+
+## Next: Milestone 6 (Document Intelligence, RAG)

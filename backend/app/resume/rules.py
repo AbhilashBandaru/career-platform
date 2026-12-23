@@ -15,9 +15,13 @@ def _plain(text: str) -> str:
     return re.sub(r"[^a-z0-9+#]+", "", text.lower())
 
 
-def unverified(data: ResumeData, source: str) -> list[str]:
-    """Values the AI returned that cannot be found in the file. The user must check these."""
+def unverified_values(values: list[str], source: str) -> list[str]:
+    """Values the AI returned that cannot be found in the text. The user must check these."""
     haystack = _plain(source)
+    return list(dict.fromkeys(v for v in values if _plain(v) and _plain(v) not in haystack))
+
+
+def unverified(data: ResumeData, source: str) -> list[str]:
     values = [data.name, data.email, data.phone, *data.links, *data.skills, *data.certifications]
     for item in data.education:
         values += [item.institution, item.degree, item.years]
@@ -25,7 +29,7 @@ def unverified(data: ResumeData, source: str) -> list[str]:
         values += [job.title, job.organisation, *job.bullets]
     for project in data.projects:
         values += [project.name, *project.technologies, *project.bullets]
-    return list(dict.fromkeys(v for v in values if _plain(v) and _plain(v) not in haystack))
+    return unverified_values(values, source)
 
 
 def bullets(data: ResumeData) -> list[str]:

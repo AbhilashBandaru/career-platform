@@ -2,6 +2,9 @@
 . "$PSScriptRoot\common.ps1"
 Set-Location $Root
 docker compose up -d --wait db; Assert-Ok "Starting the database"
+if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue) {
+    throw "Port 8000 is already in use. Close the old backend and worker windows first."
+}
 
 Start-Process powershell -WorkingDirectory "$Root\backend" -ArgumentList @(
     "-NoExit", "-Command",

@@ -7,6 +7,11 @@ $email = "check-$([guid]::NewGuid().ToString('N').Substring(0,8))@example.com"
 $password = "temporary-check-password"
 $script:failures = 0
 
+# An app that was not restarted after an update gives confusing 404 errors.
+try { $running = (Invoke-RestMethod "http://127.0.0.1:8000/openapi.json").info.version }
+catch { throw "Cannot reach the app. Run scripts\start.ps1 first." }
+if ($running -ne "0.5.0") { throw "The app is running version $running, not 0.5.0. Stop it and run scripts\start.ps1 again." }
+
 function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
     # A failed check prints in red and the script carries on.
     $request = @{ Uri = "$base/$Path"; Method = $Method; WebSession = $web; Headers = $Headers; UseBasicParsing = $true }
@@ -119,6 +124,51 @@ if ($version.data) {
 Test-Call "resume: unknown version" 404 GET "resumes/versions/00000000-0000-0000-0000-000000000000" | Out-Null
 Test-Call "resume: delete" 204 DELETE "resumes/$($version.resume_id)" $null $csrf | Out-Null
 Test-Call "resume: deleted" 404 GET $v | Out-Null
+
+# ---- jobs (uses the real AI model) ----
+$advert = "Backend Developer at Example Labs. Required skills: Python, PostgreSQL, Docker. Nice to have: React."
+Test-Call "job: missing text" 422 POST "jobs" @{} $csrf | Out-Null
+Test-Call "job: too short" 422 POST "jobs" @{ text = "Python job" } $csrf | Out-Null
+Test-Call "job: wrong type" 422 POST "jobs" @{ text = 5 } $csrf | Out-Null
+$job = Test-Call "job: create" 201 POST "jobs" @{ text = $advert } $csrf
+$j = "jobs/$($job.id)"
+Write-Host "Waiting for the AI model..."
+foreach ($i in 1..80) {
+    $job = Invoke-RestMethod -Uri "$base/$j" -WebSession $web
+    if ($job.extraction.status -in "succeeded", "failed") { break }
+    Start-Sleep -Seconds 3
+}
+if ($job.data) { Write-Host "[PASS] AI read the job (required: $($job.data.required_skills -join ', '))" -ForegroundColor Green }
+else { Write-Host "[FAIL] AI reading: $($job.extraction.status) $($job.extraction.error)" -ForegroundColor Red; $script:failures++ }
+if ($job.data -and $version.data) {
+    # A second resume for matching, because the one above was deleted.
+    $cv2 = Send-File "upload resume for matching" 201 "match-resume.txt" "$resumeText`nDocker"
+    $base = "http://127.0.0.1:8000/api/v1"
+    foreach ($i in 1..30) {
+        if ((Invoke-RestMethod -Uri "$base/files/$($cv2.id)" -WebSession $web).status -eq "succeeded") { break }
+        Start-Sleep -Seconds 1
+    }
+    $second = Test-Call "job: second resume" 201 POST "resumes" @{ file_id = $cv2.id } $csrf
+    $v2 = "resumes/versions/$($second.id)"
+    foreach ($i in 1..80) {
+        $second = Invoke-RestMethod -Uri "$base/$v2" -WebSession $web
+        if ($second.extraction.status -in "succeeded", "failed") { break }
+        Start-Sleep -Seconds 3
+    }
+    Test-Call "job: match before review" 409 POST "$j/match" @{ version_id = $second.id } $csrf | Out-Null
+    Test-Call "job: save review" 200 PUT $j $job.data $csrf | Out-Null
+    Test-Call "resume: save second" 200 PUT $v2 $second.data $csrf | Out-Null
+    $matched = Test-Call "job: match" 200 POST "$j/match" @{ version_id = $second.id; years = 0 } $csrf
+    Write-Host "       match score: $($matched.matches[0].score)/100"
+    Test-Call "job: years too high" 422 POST "$j/match" @{ version_id = $second.id; years = 61 } $csrf | Out-Null
+    Test-Call "job: unknown resume" 404 POST "$j/match" @{ version_id = "00000000-0000-0000-0000-000000000000" } $csrf | Out-Null
+}
+Test-Call "job: set status" 200 POST "$j/status" @{ status = "applied" } $csrf | Out-Null
+Test-Call "job: bad status" 422 POST "$j/status" @{ status = "hired" } $csrf | Out-Null
+Test-Call "job: list" 200 GET "jobs" | Out-Null
+Test-Call "job: unknown id" 404 GET "jobs/00000000-0000-0000-0000-000000000000" | Out-Null
+Test-Call "job: delete" 204 DELETE $j $null $csrf | Out-Null
+Test-Call "job: deleted" 404 GET $j | Out-Null
 
 Test-Call "delete file" 204 DELETE $id $null $csrf | Out-Null
 Test-Call "deleted file" 404 GET $id | Out-Null

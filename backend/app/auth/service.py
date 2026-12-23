@@ -10,6 +10,7 @@ from app.auth.models import User, UserSession
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.files import service as files
+from app.jobs import service as jobs
 from app.resume import service as resume
 
 
@@ -107,6 +108,7 @@ def export_data(db: Session, user: User) -> dict:
         ],
         "files": files.export_files(db, user.id),
         "resumes": resume.export_resumes(db, user.id),
+        "jobs": jobs.export_jobs(db, user.id),
         "activity": [{"action": e.action, "at": e.created_at.isoformat()}
                      for e in repository.list_events(db, user.id)],
     }

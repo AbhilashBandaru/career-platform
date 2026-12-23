@@ -81,14 +81,14 @@ export type ResumeData = {
   name: string; email: string; phone: string; links: string[]; summary: string; skills: string[];
   education: Education[]; experience: Experience[]; projects: Project[]; certifications: string[];
 };
-type Job = { status: "queued" | "running" | "succeeded" | "failed"; error: string | null } | null;
+type TaskState = { status: "queued" | "running" | "succeeded" | "failed"; error: string | null } | null;
 export type Finding = {
   id: string; rule: string; message: string; evidence: string;
   suggestion: string | null; decision: "pending" | "accepted" | "rejected";
 };
 export type Version = {
   id: string; resume_id: string; number: number; confirmed: boolean; data: ResumeData | null;
-  unverified: string[]; extraction: Job; suggestions: Job; score: number | null;
+  unverified: string[]; extraction: TaskState; suggestions: TaskState; score: number | null;
   rules: { rule: string; points: number; maximum: number }[]; findings: Finding[];
 };
 export type ResumeItem = {
@@ -108,3 +108,33 @@ export const versionAction = (id: string, action: "retry" | "analyse" | "suggest
 export const decide = (id: string, decision: Finding["decision"]) =>
   version(`findings/${id}/decision`, "POST", { decision });
 export const deleteResume = async (id: string) => void (await call(`resumes/${id}`, "DELETE"));
+
+export type JobData = {
+  title: string; company: string; required_skills: string[]; preferred_skills: string[];
+  min_years: number; responsibilities: string[];
+};
+export type JobStatus = "saved" | "applied" | "interviewing" | "offer" | "rejected";
+export type Match = {
+  version_id: string; resume: string; version: number; score: number;
+  parts: { part: string; points: number; maximum: number }[];
+  skills: { skill: string; kind: string; status: "matched" | "partial" | "missing"; evidence: string }[];
+};
+export type Job = {
+  id: string; status: JobStatus; data: JobData | null; confirmed: boolean; unverified: string[];
+  extraction: TaskState; matches: Match[];
+};
+export type JobItem = {
+  id: string; title: string; company: string; status: JobStatus; score: number | null; missing: string[];
+};
+
+const job = async (path: string, method = "GET", body?: unknown): Promise<Job> =>
+  (await call(`jobs${path}`, method, body)).json();
+export const listJobs = async (): Promise<JobItem[]> => (await call("jobs")).json();
+export const createJob = (text: string) => job("", "POST", { text });
+export const getJob = (id: string) => job(`/${id}`);
+export const saveJob = (id: string, data: JobData) => job(`/${id}`, "PUT", data);
+export const retryJob = (id: string) => job(`/${id}/retry`, "POST");
+export const setJobStatus = (id: string, status: JobStatus) => job(`/${id}/status`, "POST", { status });
+export const matchJob = (id: string, version_id: string, years: number) =>
+  job(`/${id}/match`, "POST", { version_id, years });
+export const deleteJob = async (id: string) => void (await call(`jobs/${id}`, "DELETE"));

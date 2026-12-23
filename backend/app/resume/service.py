@@ -36,6 +36,10 @@ def _version(db: Session, user_id: uuid.UUID, version_id: uuid.UUID) -> tuple[Re
     return row[0], row[1]
 
 
+def owned_version(db: Session, user_id: uuid.UUID, version_id: uuid.UUID) -> ResumeVersion:
+    return _version(db, user_id, version_id)[0]
+
+
 def _source(db: Session, file_id: uuid.UUID) -> str:
     text = db.get(FileText, file_id)
     return "\n".join(text.pages) if text else ""
