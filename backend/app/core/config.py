@@ -13,6 +13,14 @@ class Settings(BaseSettings):
     database_url: str
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3.5:4b"
+    # Set to true only when the app is served over HTTPS.
+    cookie_secure: bool = False
+    session_days: int = 7
+    # Browser pages allowed to send changes to the API.
+    allowed_origins: list[str] = [
+        "http://127.0.0.1:5173", "http://localhost:5173",
+        "http://127.0.0.1:8000", "http://localhost:8000",
+    ]
 
 
 @lru_cache

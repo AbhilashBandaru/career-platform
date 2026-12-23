@@ -1,6 +1,8 @@
+from collections.abc import Iterator
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.orm import DeclarativeBase, Session
 
 from app.core.config import get_settings
 
@@ -13,6 +15,16 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         connect_args={"connect_timeout": 3},
     )
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def get_session() -> Iterator[Session]:
+    """One database session per request."""
+    with Session(get_engine(), expire_on_commit=False) as session:
+        yield session
 
 
 def check_database() -> tuple[bool, str]:

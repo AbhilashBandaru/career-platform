@@ -4,17 +4,18 @@ Architecture: approved 2026-12-23 (Claude Doc "AI Career Intelligence Platform:
 Requirements and Architecture").
 PC: Windows, Ryzen 7 8845HS, 16 GB RAM, RTX 4050 Laptop 6 GB.
 
-## Current milestone: 1 (skeleton, database, health check, benchmark)
-State: files delivered. WAITING for the owner's results from Windows.
+## Milestone 1: CLOSED (passed on the owner's PC, 2026-12-23)
+Benchmark: both qwen3.5:4b and 2b run 100% on GPU. 4b kept as default, revisit in M4.
+4b first load (63.8 s) and extraction (21.3 s) were slow for unknown reasons: re-measure in M4.
 
-Needed to close it:
-1. Output of check-prereqs.ps1, setup.ps1 and test.ps1
-2. Output of the benchmark for qwen3.5:4b and qwen3.5:2b
-3. The status page opens and shows both items ready
+## Current milestone: 2 (accounts, security base, app layout)
+State: delivered. WAITING for test.ps1 and api-check.ps1 results from Windows.
+Not yet on GitHub (owner will push later, as a public repository).
 
 ## File map
 - backend/app: main, health, core/ (config, database, errors), ai/ (Ollama client)
-- backend/migrations: 0001 enables pgvector
+- backend/app/auth: accounts, sessions, CSRF, attempt limit
+- backend/migrations: 0001 pgvector, 0002 accounts
 - backend/tests, frontend/src, evals/benchmark.py, scripts/*.ps1
 
 ## Decisions
@@ -23,4 +24,7 @@ Needed to close it:
 - Services listen on 127.0.0.1 only.
 - Ollama "thinking" mode is off for speed.
 
-## Next: Milestone 2 (accounts, security base, app layout)
+- Server-side sessions, Argon2id, login limit kept in memory.
+- Content security policy is deferred to Milestone 9.
+
+## Next: Milestone 3 (file upload, task queue, parsing)

@@ -10,6 +10,14 @@ from starlette.exceptions import HTTPException
 logger = logging.getLogger("app")
 
 
+class ApiError(Exception):
+    """An expected failure with a message that is safe to show to the user."""
+
+    def __init__(self, status: int, code: str, message: str):
+        super().__init__(message)
+        self.status, self.code, self.message = status, code, message
+
+
 def _error(request: Request, status: int, code: str, message: str) -> JSONResponse:
     request_id = getattr(request.state, "request_id", "")
     body = {"error": {"code": code, "message": message, "request_id": request_id}}
@@ -32,6 +40,10 @@ def install_error_handling(app: FastAPI) -> None:
         response.headers["Cache-Control"] = "no-store"
         return response
 
+    @app.exception_handler(ApiError)
+    async def api_error(request: Request, exc: ApiError):
+        return _error(request, exc.status, exc.code, exc.message)
+
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
         code = "not_found" if exc.status_code == 404 else "http_error"
@@ -39,4 +51,8 @@ def install_error_handling(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
-        return _error(request, 422, "validation_error", "The request data is invalid.")
+        # Field names only. Submitted values (such as passwords) are never echoed back.
+        fields = sorted({str(e["loc"][-1]) for e in exc.errors()
+                         if e["loc"] and isinstance(e["loc"][-1], str)} - {"body"})
+        message = f"Check these fields: {', '.join(fields)}." if fields else "The request data is invalid."
+        return _error(request, 422, "validation_error", message)
