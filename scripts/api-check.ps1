@@ -10,7 +10,7 @@ $script:failures = 0
 # An app that was not restarted after an update gives confusing 404 errors.
 try { $running = (Invoke-RestMethod "http://127.0.0.1:8000/openapi.json").info.version }
 catch { throw "Cannot reach the app. Run scripts\start.ps1 first." }
-if ($running -ne "0.6.0") { throw "The app is running version $running, not 0.6.0. Stop it and run scripts\start.ps1 again." }
+if ($running -ne "0.7.0") { throw "The app is running version $running, not 0.7.0. Stop it and run scripts\start.ps1 again." }
 
 function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
     # A failed check prints in red and the script carries on.
@@ -163,6 +163,45 @@ if ($job.data -and $version.data) {
     Test-Call "job: years too high" 422 POST "$j/match" @{ version_id = $second.id; years = 61 } $csrf | Out-Null
     Test-Call "job: unknown resume" 404 POST "$j/match" @{ version_id = "00000000-0000-0000-0000-000000000000" } $csrf | Out-Null
 }
+# ---- interview (uses the real AI model) ----
+if ($job.data -and $second.data) {
+    function Wait-Interview($Path) {
+        foreach ($i in 1..80) {
+            $state = Invoke-RestMethod -Uri "$base/$Path" -WebSession $web
+            if ($state.status -ne "preparing" -and -not $state.waiting) { return $state }
+            Start-Sleep -Seconds 3
+        }
+        return $state
+    }
+    $none = "00000000-0000-0000-0000-000000000000"
+    Test-Call "interview: missing fields" 422 POST "interviews" @{} $csrf | Out-Null
+    Test-Call "interview: bad type" 422 POST "interviews" @{ job_id = $job.id; version_id = $second.id; kind = "x" } $csrf | Out-Null
+    Test-Call "interview: unknown job" 404 POST "interviews" @{ job_id = $none; version_id = $second.id } $csrf | Out-Null
+    $talk = Test-Call "interview: start" 201 POST "interviews" @{ job_id = $job.id; version_id = $second.id } $csrf
+    $i = "interviews/$($talk.id)"
+    Write-Host "Waiting for questions..."
+    $talk = Wait-Interview $i
+    if ($talk.current_question_id) {
+        Write-Host "[PASS] first question: $($talk.questions[0].text)" -ForegroundColor Green
+        $q = "$i/questions/$($talk.current_question_id)/answer"
+        Test-Call "answer: blank" 422 POST $q @{ answer = "   " } $csrf | Out-Null
+        Test-Call "answer: too long" 422 POST $q @{ answer = ("x" * 4001) } $csrf | Out-Null
+        Test-Call "answer: unknown question" 404 POST "$i/questions/$none/answer" @{ answer = "x" } $csrf | Out-Null
+        Test-Call "answer: send" 202 POST $q @{ answer = "In my library project I built a Python API and tested it with pytest." } $csrf | Out-Null
+        $talk = Wait-Interview $i
+        $f = $talk.questions[0].feedback
+        if ($f) { Write-Host "[PASS] feedback: relevance $($f.relevance), specificity $($f.specificity)" -ForegroundColor Green }
+        else { Write-Host "[FAIL] no feedback: $($talk.error)" -ForegroundColor Red; $script:failures++ }
+        Test-Call "answer: same question again" 409 POST $q @{ answer = "again" } $csrf | Out-Null
+        Test-Call "interview: finish early" 200 POST "$i/finish" $null $csrf | Out-Null
+        Test-Call "interview: finish twice" 409 POST "$i/finish" $null $csrf | Out-Null
+    }
+    else { Write-Host "[FAIL] no questions: $($talk.error)" -ForegroundColor Red; $script:failures++ }
+    Test-Call "interview: list" 200 GET "interviews" | Out-Null
+    Test-Call "interview: delete" 204 DELETE $i $null $csrf | Out-Null
+    Test-Call "interview: deleted" 404 GET $i | Out-Null
+}
+
 Test-Call "job: set status" 200 POST "$j/status" @{ status = "applied" } $csrf | Out-Null
 Test-Call "job: bad status" 422 POST "$j/status" @{ status = "hired" } $csrf | Out-Null
 Test-Call "job: list" 200 GET "jobs" | Out-Null

@@ -163,3 +163,31 @@ export const removeDocument = async (id: string, documentId: string) =>
   void (await call(`collections/${id}/documents/${documentId}`, "DELETE"));
 export const askQuestion = (id: string, question: string) =>
   collection(`/${id}/questions`, "POST", { question });
+
+export type Feedback = {
+  quote: string; strengths: string; improvements: string;
+  relevance: number; correctness: number; structure: number; specificity: number;
+};
+export type Interview = {
+  id: string; job_title: string; kind: string; status: "preparing" | "failed" | "active" | "completed";
+  waiting: boolean; error: string | null; current_question_id: string | null;
+  questions: {
+    id: string; category: string; text: string; follow_up: boolean;
+    answer: string | null; feedback: Feedback | null;
+  }[];
+  report: { answered: number; overall: number; focus_on: string; averages: Record<string, number> } | null;
+};
+export type InterviewItem = {
+  id: string; job_title: string; kind: string; status: string; overall: number | null; created_at: string;
+};
+const interview = async (path: string, method = "GET", body?: unknown): Promise<Interview> =>
+  (await call(`interviews${path}`, method, body)).json();
+export const listInterviews = async (): Promise<InterviewItem[]> => (await call("interviews")).json();
+export const createInterview = (job_id: string, version_id: string, kind: string) =>
+  interview("", "POST", { job_id, version_id, kind });
+export const getInterview = (id: string) => interview(`/${id}`);
+export const answerQuestion = (id: string, questionId: string, answer: string) =>
+  interview(`/${id}/questions/${questionId}/answer`, "POST", { answer });
+export const retryInterview = (id: string) => interview(`/${id}/retry`, "POST");
+export const finishInterview = (id: string) => interview(`/${id}/finish`, "POST");
+export const deleteInterview = async (id: string) => void (await call(`interviews/${id}`, "DELETE"));

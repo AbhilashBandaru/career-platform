@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.documents import service as documents
 from app.files import service as files
+from app.interview import service as interviews
 from app.jobs import service as jobs
 from app.resume import service as resume
 
@@ -111,6 +112,7 @@ def export_data(db: Session, user: User) -> dict:
         "resumes": resume.export_resumes(db, user.id),
         "jobs": jobs.export_jobs(db, user.id),
         "collections": documents.export_documents(db, user.id),
+        "interviews": interviews.export_sessions(db, user.id),
         "activity": [{"action": e.action, "at": e.created_at.isoformat()}
                      for e in repository.list_events(db, user.id)],
     }

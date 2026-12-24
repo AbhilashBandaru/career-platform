@@ -21,6 +21,7 @@ from app.documents import service as documents
 from app.files import storage
 from app.files.models import FileText, StoredFile, Task
 from app.files.parsing import ParseError
+from app.interview import service as interviews
 from app.jobs import service as jobs
 from app.resume import service as resume
 
@@ -96,6 +97,12 @@ def execute(db: Session, task: Task) -> None:
         finish(db, task.id, "succeeded")
     elif task.type == "answer":
         documents.answer_message(db, task.message_id)
+        finish(db, task.id, "succeeded")
+    elif task.type == "questions":
+        interviews.prepare_questions(db, task.session_id)
+        finish(db, task.id, "succeeded")
+    elif task.type == "assess":
+        interviews.assess_answer(db, task.question_id)
         finish(db, task.id, "succeeded")
     else:
         resume.run_task(db, task.type, task.version_id)

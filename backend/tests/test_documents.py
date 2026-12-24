@@ -10,6 +10,7 @@ from app import worker
 from app.ai import embeddings
 from app.ai.ollama import OllamaClient
 from app.ai.structured import AIError
+from app.core.config import get_settings
 from app.documents import chunking, search
 
 BASE = "/api/v1/collections"
@@ -99,7 +100,8 @@ def test_unsupported_answers_are_not_shown(make_client, models, change):
     assert message["answer"].startswith("I could not find") and message["citations"] == []
 
 
-def test_weak_evidence_does_not_call_the_model(make_client, models):
+def test_weak_evidence_does_not_call_the_model(make_client, models, monkeypatch):
+    monkeypatch.setattr(get_settings(), "min_rerank_score", -8.0)
     client = signed_in(make_client)
     url = collection(client, ("leave.txt", LEAVE))
     assert ask(client, url, "zebra giraffe volcano")["answer"].startswith("I could not find")

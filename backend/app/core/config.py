@@ -21,8 +21,9 @@ class Settings(BaseSettings):
     max_files_per_user: int = 100
     parse_timeout_seconds: int = 60
     models_dir: Path = ENV_FILE.parent / "data" / "models"
-    # Passages scoring below this are treated as "not found". Tune with evals.rag_eval.
-    min_rerank_score: float = -8.0
+    # Passages scoring below this never reach the model. Low on purpose: in evals.rag_eval the
+    # model refused unanswerable questions itself, while -8 wrongly refused a good one.
+    min_rerank_score: float = -20.0
     # Browser pages allowed to send changes to the API.
     allowed_origins: list[str] = [
         "http://127.0.0.1:5173", "http://localhost:5173",

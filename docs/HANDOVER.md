@@ -15,9 +15,10 @@ Benchmark: both qwen3.5:4b and 2b run 100% on GPU. 4b kept as default, revisit i
 ## Milestones 4 and 5: CLOSED (passed on the owner's PC and committed)
 qwen3.5:4b resume skill F1 1.00; qwen3.5:2b 0.50 (dropped). Job eval score not reported.
 
-## Current milestone: 6 (Document Intelligence, RAG)
-State: delivered. WAITING for test.ps1, api-check.ps1 and evals.rag_eval results.
-The real embedding and rerank models have never been run by the developer.
+## Milestone 6: CLOSED (rag_eval 11/11 with MIN_RERANK_SCORE=-20, now the default)
+
+## Current milestone: 7 (Interview Intelligence)
+State: delivered. WAITING for test.ps1, api-check.ps1 and evals.interview_eval results.
 Not yet on GitHub (owner will push later, as a public repository).
 
 ## File map
@@ -27,8 +28,9 @@ Not yet on GitHub (owner will push later, as a public repository).
 - backend/app/ai/structured.py, backend/app/resume: extraction, rules, suggestions
 - backend/app/jobs: catalogue (skills.py), matching.py, service
 - backend/app/documents: chunking, search, answering; backend/app/ai/embeddings.py
-- evals/rag_eval.py, evals/resume_extraction.py: skill F1 on invented resumes
-- backend/migrations: 0001 pgvector, 0002 accounts, 0003 files, 0004 resumes, 0005 jobs, 0006 documents
+- backend/app/interview: coach (prompts), service (state machine)
+- evals/interview_eval.py, evals/rag_eval.py, evals/resume_extraction.py: skill F1 on invented resumes
+- backend/migrations: 0001 pgvector, 0002 accounts, 0003 files, 0004 resumes, 0005 jobs, 0006 documents, 0007 interviews
 - backend/tests, frontend/src, evals/benchmark.py, scripts/*.ps1
 
 ## Decisions
@@ -52,7 +54,9 @@ Not yet on GitHub (owner will push later, as a public repository).
 
 - RAG: bge-small (384) + PostgreSQL full text, rank fusion, MiniLM rerank, top 4.
 - Exact vector search (no HNSW index): accurate and fast enough at this size.
-- MIN_RERANK_SCORE default -8 is a guess: tune from evals.rag_eval output.
+- MIN_RERANK_SCORE is -20: the model's own refusal is the main guard.
 - Removing a document also removes answers that cite it.
 
-## Next: Milestone 7 (Interview Intelligence)
+- Interview: 5 questions, at most 3 follow-ups, none on a follow-up; report computed in code.
+
+## Next: Milestone 8 (Career roadmaps and dashboard)
