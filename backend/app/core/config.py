@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 5 * 1024 * 1024
     max_files_per_user: int = 100
     parse_timeout_seconds: int = 60
+    models_dir: Path = ENV_FILE.parent / "data" / "models"
+    # Passages scoring below this are treated as "not found". Tune with evals.rag_eval.
+    min_rerank_score: float = -8.0
     # Browser pages allowed to send changes to the API.
     allowed_origins: list[str] = [
         "http://127.0.0.1:5173", "http://localhost:5173",

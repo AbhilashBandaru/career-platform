@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.ai.structured import AIError
 from app.core import database
 from app.core.config import get_settings
+from app.documents import service as documents
 from app.files import storage
 from app.files.models import FileText, StoredFile, Task
 from app.files.parsing import ParseError
@@ -89,6 +90,12 @@ def execute(db: Session, task: Task) -> None:
         finish(db, task.id, "succeeded", pages=run_parser(path, kind))
     elif task.type == "job":
         jobs.run_task(db, task.job_id)
+        finish(db, task.id, "succeeded")
+    elif task.type == "index":
+        documents.index_document(db, task.document_id)
+        finish(db, task.id, "succeeded")
+    elif task.type == "answer":
+        documents.answer_message(db, task.message_id)
         finish(db, task.id, "succeeded")
     else:
         resume.run_task(db, task.type, task.version_id)

@@ -21,6 +21,9 @@ Set-Location "$Root\backend"
 Set-Location "$Root\frontend"
 npm ci; Assert-Ok "Installing frontend packages"
 
+Set-Location "$Root\backend"
+& $Python -m app.ai.embeddings; Assert-Ok "Downloading the search models"
+
 Set-Location $Root
 $model = ((Get-Content ".env") -match "^OLLAMA_MODEL=")[0].Split("=", 2)[1]
 ollama pull $model; Assert-Ok "Downloading the AI model"

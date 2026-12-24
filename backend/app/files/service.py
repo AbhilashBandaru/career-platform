@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import ApiError
+from app.documents import service as documents
 from app.files import parsing, storage
 from app.files.models import FileText, StoredFile, Task
 
@@ -91,7 +92,8 @@ def retry(db: Session, user_id: uuid.UUID, file_id: uuid.UUID) -> dict:
 
 def delete(db: Session, user_id: uuid.UUID, file_id: uuid.UUID) -> None:
     file, _ = _owned(db, user_id, file_id)
-    db.delete(file)  # text and task are removed by the database
+    documents.forget_file(db, file.id)
+    db.delete(file)  # text, tasks and search data are removed by the database
     db.commit()
     storage.delete(user_id, file_id)
 

@@ -10,7 +10,7 @@ $script:failures = 0
 # An app that was not restarted after an update gives confusing 404 errors.
 try { $running = (Invoke-RestMethod "http://127.0.0.1:8000/openapi.json").info.version }
 catch { throw "Cannot reach the app. Run scripts\start.ps1 first." }
-if ($running -ne "0.5.0") { throw "The app is running version $running, not 0.5.0. Stop it and run scripts\start.ps1 again." }
+if ($running -ne "0.6.0") { throw "The app is running version $running, not 0.6.0. Stop it and run scripts\start.ps1 again." }
 
 function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
     # A failed check prints in red and the script carries on.
@@ -169,6 +169,45 @@ Test-Call "job: list" 200 GET "jobs" | Out-Null
 Test-Call "job: unknown id" 404 GET "jobs/00000000-0000-0000-0000-000000000000" | Out-Null
 Test-Call "job: delete" 204 DELETE $j $null $csrf | Out-Null
 Test-Call "job: deleted" 404 GET $j | Out-Null
+
+# ---- documents and questions (uses the real search and AI models) ----
+function Wait-Idle($Path) {
+    foreach ($i in 1..80) {
+        $state = Invoke-RestMethod -Uri "$base/$Path" -WebSession $web
+        $busy = @($state.documents) + @($state.messages) | Where-Object { $_.status -eq "queued" -or $_.status -eq "running" }
+        if (-not $busy) { return $state }
+        Start-Sleep -Seconds 3
+    }
+    return $state
+}
+$policy = Send-File "upload policy" 201 "policy.txt" "Employees receive 24 days of paid leave every year."
+$base = "http://127.0.0.1:8000/api/v1"
+foreach ($i in 1..30) {
+    if ((Invoke-RestMethod -Uri "$base/files/$($policy.id)" -WebSession $web).status -eq "succeeded") { break }
+    Start-Sleep -Seconds 1
+}
+Test-Call "collection: blank name" 422 POST "collections" @{ name = " " } $csrf | Out-Null
+Test-Call "collection: name too long" 422 POST "collections" @{ name = ("x" * 101) } $csrf | Out-Null
+$group = Test-Call "collection: create" 201 POST "collections" @{ name = "Policies" } $csrf
+$c = "collections/$($group.id)"
+Test-Call "question with no documents" 409 POST "$c/questions" @{ question = "How much leave?" } $csrf | Out-Null
+Test-Call "document: unknown file" 404 POST "$c/documents" @{ file_id = "00000000-0000-0000-0000-000000000000" } $csrf | Out-Null
+Test-Call "document: add" 201 POST "$c/documents" @{ file_id = $policy.id } $csrf | Out-Null
+Test-Call "document: duplicate" 409 POST "$c/documents" @{ file_id = $policy.id } $csrf | Out-Null
+$state = Wait-Idle $c
+if ($state.documents[0].status -eq "succeeded") { Write-Host "[PASS] document prepared for search" -ForegroundColor Green }
+else { Write-Host "[FAIL] document: $($state.documents[0].error)" -ForegroundColor Red; $script:failures++ }
+Test-Call "question too short" 422 POST "$c/questions" @{ question = "hi" } $csrf | Out-Null
+Test-Call "question wrong type" 422 POST "$c/questions" @{ question = 5 } $csrf | Out-Null
+Test-Call "question: ask" 202 POST "$c/questions" @{ question = "How many days of paid leave are there?" } $csrf | Out-Null
+$state = Wait-Idle $c
+$reply = $state.messages[0]
+if ($reply.citations.Count -ge 1) { Write-Host "[PASS] answer with source: $($reply.answer)" -ForegroundColor Green }
+else { Write-Host "[FAIL] no cited answer: $($reply.answer) $($reply.error)" -ForegroundColor Red; $script:failures++ }
+Test-Call "collection: unknown id" 404 GET "collections/00000000-0000-0000-0000-000000000000" | Out-Null
+Test-Call "document: remove" 204 DELETE "$c/documents/$($state.documents[0].id)" $null $csrf | Out-Null
+Test-Call "collection: delete" 204 DELETE $c $null $csrf | Out-Null
+Test-Call "collection: deleted" 404 GET $c | Out-Null
 
 Test-Call "delete file" 204 DELETE $id $null $csrf | Out-Null
 Test-Call "deleted file" 404 GET $id | Out-Null

@@ -138,3 +138,28 @@ export const setJobStatus = (id: string, status: JobStatus) => job(`/${id}/statu
 export const matchJob = (id: string, version_id: string, years: number) =>
   job(`/${id}/match`, "POST", { version_id, years });
 export const deleteJob = async (id: string) => void (await call(`jobs/${id}`, "DELETE"));
+
+export type Citation = { file: string; page: number; excerpt: string };
+export type Collection = {
+  id: string; name: string;
+  documents: { id: string; file_id: string; name: string; status: string; error: string | null }[];
+  messages: {
+    id: string; question: string; answer: string | null; citations: Citation[];
+    status: string; error: string | null;
+  }[];
+};
+const collection = async (path: string, method = "GET", body?: unknown): Promise<Collection> =>
+  (await call(`collections${path}`, method, body)).json();
+export const listCollections = async (): Promise<{ id: string; name: string }[]> =>
+  (await call("collections")).json();
+export const createCollection = (name: string) => collection("", "POST", { name });
+export const getCollection = (id: string) => collection(`/${id}`);
+export const deleteCollection = async (id: string) => void (await call(`collections/${id}`, "DELETE"));
+export const addDocument = (id: string, file_id: string) =>
+  collection(`/${id}/documents`, "POST", { file_id });
+export const retryDocument = (id: string, documentId: string) =>
+  collection(`/${id}/documents/${documentId}/retry`, "POST");
+export const removeDocument = async (id: string, documentId: string) =>
+  void (await call(`collections/${id}/documents/${documentId}`, "DELETE"));
+export const askQuestion = (id: string, question: string) =>
+  collection(`/${id}/questions`, "POST", { question });
