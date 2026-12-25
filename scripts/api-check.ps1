@@ -10,7 +10,7 @@ $script:failures = 0
 # An app that was not restarted after an update gives confusing 404 errors.
 try { $running = (Invoke-RestMethod "http://127.0.0.1:8000/openapi.json").info.version }
 catch { throw "Cannot reach the app. Run scripts\start.ps1 first." }
-if ($running -ne "0.9.0") { throw "The app is running version $running, not 0.9.0. Stop it and run scripts\start.ps1 again." }
+if ($running -ne "1.0.0") { throw "The app is running version $running, not 1.0.0. Stop it and run scripts\start.ps1 again." }
 
 function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
     # A failed check prints in red and the script carries on.

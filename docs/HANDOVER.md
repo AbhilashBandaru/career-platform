@@ -21,9 +21,11 @@ qwen3.5:4b resume skill F1 1.00; qwen3.5:2b 0.50 (dropped). Job eval score not r
 
 ## Milestone 8: api-check passed and committed (c61cf77); test.ps1 output not seen
 
-## Current milestone: 9 (hardening)
-State: delivered. WAITING for test.ps1, api-check.ps1, evals.perf, audit.ps1 and a keyboard check.
-See docs/QUALITY.md. Not yet on GitHub (owner will push later, as a public repository).
+## Milestone 9: api-check, perf and audit passed, committed (934881c); test.ps1 output not seen
+
+## Current milestone: 10 (release 1.0.0)
+State: delivered. WAITING for test.ps1, backup.ps1 and verify-backup.ps1 results from Windows.
+restore.ps1 was tested with a stand-in for Docker, not on Windows. CI has never run (not pushed).
 
 ## File map
 - backend/app: main, health, core/ (config, database, errors), ai/ (Ollama client)
@@ -68,4 +70,5 @@ See docs/QUALITY.md. Not yet on GitHub (owner will push later, as a public repos
 
 - scripts/serve.ps1 serves the built page and API together on port 8000.
 
-## Next: Milestone 10 (install guide, backup and restore, release)
+## After 1.0
+Open: browser end-to-end tests; embedding-based skill matching; larger evaluation sets.

@@ -5,13 +5,13 @@ real but too small to generalise from.
 
 | Target | Result | Status |
 |---|---|---|
-| Normal API calls, 95% under 500 ms | run `python -m evals.perf` | to be measured on the owner's PC |
+| Normal API calls, 95% under 500 ms | slowest path 22.8 ms on the owner's PC | met, almost empty account |
 | Backend test coverage at least 85% | about 95% | met |
 | Access rules tested | other-user tests for every owned resource | met |
 | Retrieval: right passage in top 5, at least 85% | 8 of 8 in top 4 | met, small sample |
 | Citations refer to retrieved passages | enforced in code | met (they can still be misread) |
 | Skill extraction F1 at least 0.80 | resume 1.00 (4 cases); job score not recorded | partly shown, small sample |
-| Accessibility: keyboard, labels, contrast | automated rules and contrast test pass | manual keyboard check still needed |
+| Accessibility: keyboard, labels, contrast | automated rules and contrast test pass | manual keyboard check not yet reported |
 | Restart loses no data; failed jobs retry | data in PostgreSQL; retry tested | met |
 
 ## Security measures

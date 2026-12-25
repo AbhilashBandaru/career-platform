@@ -21,7 +21,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AI Career Intelligence Platform", version="0.9.0")
+    app = FastAPI(title="AI Career Intelligence Platform", version="1.0.0")
     app.middleware("http")(limit_upload_size)  # inside error handling, before body parsing
     install_security(app)
     install_error_handling(app)
