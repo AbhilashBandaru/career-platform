@@ -73,6 +73,7 @@ def login(db: Session, email: str, password: str) -> tuple[User, str, UserSessio
         # The same answer for both, so it does not reveal which emails exist.
         raise ApiError(401, "bad_credentials", "Email or password is not correct.")
     security.password_attempts.reset(key)
+    repository.delete_expired_sessions(db, user.id, _now())
     token, session = _start_session(db, user)
     repository.record(db, user.id, "logged_in")
     db.commit()

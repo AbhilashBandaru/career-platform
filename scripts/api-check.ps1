@@ -10,7 +10,7 @@ $script:failures = 0
 # An app that was not restarted after an update gives confusing 404 errors.
 try { $running = (Invoke-RestMethod "http://127.0.0.1:8000/openapi.json").info.version }
 catch { throw "Cannot reach the app. Run scripts\start.ps1 first." }
-if ($running -ne "0.8.0") { throw "The app is running version $running, not 0.8.0. Stop it and run scripts\start.ps1 again." }
+if ($running -ne "0.9.0") { throw "The app is running version $running, not 0.9.0. Stop it and run scripts\start.ps1 again." }
 
 function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
     # A failed check prints in red and the script carries on.
@@ -280,6 +280,11 @@ Test-Call "goal: deleted" 404 GET $g | Out-Null
 Test-Call "delete file" 204 DELETE $id $null $csrf | Out-Null
 Test-Call "deleted file" 404 GET $id | Out-Null
 $base = "http://127.0.0.1:8000/api/v1/auth"
+
+$headers = (Invoke-WebRequest "http://127.0.0.1:8000/api/v1/health/live" -UseBasicParsing).Headers
+if ("$($headers['Content-Security-Policy'])" -like "*default-src 'self'*") { Write-Host "[PASS] content security policy sent" -ForegroundColor Green }
+else { Write-Host "[FAIL] content security policy missing" -ForegroundColor Red; $script:failures++ }
+Test-Call "request too large" 413 POST "login" @{ email = "a@example.com"; password = ("x" * 210000) } | Out-Null
 
 Test-Call "delete account" 204 DELETE "me" @{ password = $password } $csrf | Out-Null
 Test-Call "deleted account" 401 POST "login" @{ email = $email; password = $password } | Out-Null

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     ollama_model: str = "qwen3.5:4b"
     # Set to true only when the app is served over HTTPS.
     cookie_secure: bool = False
+    frontend_dir: Path = ENV_FILE.parent / "frontend" / "dist"
     session_days: int = 7
     upload_dir: Path = ENV_FILE.parent / "data" / "uploads"
     max_upload_bytes: int = 5 * 1024 * 1024

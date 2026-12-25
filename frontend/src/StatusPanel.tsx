@@ -31,7 +31,7 @@ export default function StatusPanel() {
 
   return (
     <section>
-      <h1>System status</h1>
+      <h2>System status</h2>
       <p role="status">
         {loading
           ? "Checking your setup…"

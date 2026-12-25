@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.auth.models import AuditEvent, User, UserSession
@@ -39,6 +39,10 @@ def list_sessions(db: Session, user_id: uuid.UUID) -> list[UserSession]:
 def list_events(db: Session, user_id: uuid.UUID) -> list[AuditEvent]:
     return list(db.scalars(select(AuditEvent).where(AuditEvent.user_id == user_id)
                            .order_by(AuditEvent.created_at)))
+
+
+def delete_expired_sessions(db: Session, user_id: uuid.UUID, now: datetime) -> None:
+    db.execute(delete(UserSession).where(UserSession.user_id == user_id, UserSession.expires_at <= now))
 
 
 def record(db: Session, user_id: uuid.UUID, action: str) -> None:

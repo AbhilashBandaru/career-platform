@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AccountPage from "./AccountPage";
 import CareerPage from "./CareerPage";
 import DashboardPage from "./DashboardPage";
@@ -18,6 +18,19 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [page, setPage] = useState<Page>("dashboard");
   const [error, setError] = useState("");
+  const main = useRef<HTMLElement>(null);
+  const visited = useRef(false);
+
+  // Screen readers and keyboard users are taken to the new page's content.
+  useEffect(() => {
+    if (!account) {
+      visited.current = false;
+      return;
+    }
+    document.title = `${PAGES[page]} - Career Intelligence`;
+    if (visited.current) main.current?.focus();
+    visited.current = true;
+  }, [page, account]);
 
   useEffect(() => {
     currentAccount()
@@ -57,6 +70,7 @@ export default function App() {
 
   return (
     <div className="shell">
+      <a className="skip" href="#content">Skip to content</a>
       <nav aria-label="Main">
         <strong>Career Intelligence</strong>
         {(Object.keys(PAGES) as Page[]).map((name) => (
@@ -67,7 +81,7 @@ export default function App() {
         ))}
         <button onClick={() => void signOut()}>Sign out</button>
       </nav>
-      <main>
+      <main id="content" ref={main} tabIndex={-1}>
         {error && <p role="alert">{error}</p>}
         {page === "dashboard" && <DashboardPage />}
         {page === "career" && <CareerPage />}

@@ -12,6 +12,7 @@ from sqlalchemy import create_engine, make_url, text
 from app.auth.security import password_attempts
 from app.core import database
 from app.core.config import get_settings
+from app.core.security import api_requests, registrations
 from app.main import create_app
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
@@ -61,6 +62,8 @@ def db_engine(migrated_engine, monkeypatch, tmp_path):
     monkeypatch.setattr(database, "get_engine", lambda: migrated_engine)
     monkeypatch.setattr(get_settings(), "upload_dir", tmp_path / "uploads")
     password_attempts.clear()
+    api_requests.clear()
+    registrations.clear()
     return migrated_engine
 
 

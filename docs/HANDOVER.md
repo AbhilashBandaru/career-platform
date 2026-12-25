@@ -19,10 +19,11 @@ qwen3.5:4b resume skill F1 1.00; qwen3.5:2b 0.50 (dropped). Job eval score not r
 
 ## Milestone 7: CLOSED (tests, api-check, interview_eval 3/3 passed on the owner's PC)
 
-## Current milestone: 8 (Career roadmaps and dashboard)
-State: delivered. WAITING for test.ps1 and api-check.ps1 results.
-Learning links in career/catalogue.py have not been opened by the developer: owner to spot-check.
-Not yet on GitHub (owner will push later, as a public repository).
+## Milestone 8: api-check passed and committed (c61cf77); test.ps1 output not seen
+
+## Current milestone: 9 (hardening)
+State: delivered. WAITING for test.ps1, api-check.ps1, evals.perf, audit.ps1 and a keyboard check.
+See docs/QUALITY.md. Not yet on GitHub (owner will push later, as a public repository).
 
 ## File map
 - backend/app: main, health, core/ (config, database, errors), ai/ (Ollama client)
@@ -44,7 +45,6 @@ Not yet on GitHub (owner will push later, as a public repository).
 - Ollama "thinking" mode is off for speed.
 
 - Server-side sessions, Argon2id, login limit kept in memory.
-- Content security policy is deferred to Milestone 9.
 
 - Parsing runs in a separate process with a 60 s timeout; stale tasks recover after 5 min.
 - Uploads are stored in data/uploads (not in Git). 5 MB, 100 files per user.
@@ -66,4 +66,6 @@ Not yet on GitHub (owner will push later, as a public repository).
 - Roadmap order and hours are computed in code; AI only writes practice tasks.
 - Deferred: a user_skills table (profile is computed on demand).
 
-## Next: Milestone 9 (security, performance, accessibility hardening)
+- scripts/serve.ps1 serves the built page and API together on port 8000.
+
+## Next: Milestone 10 (install guide, backup and restore, release)
