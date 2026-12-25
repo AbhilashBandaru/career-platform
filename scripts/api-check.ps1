@@ -10,7 +10,7 @@ $script:failures = 0
 # An app that was not restarted after an update gives confusing 404 errors.
 try { $running = (Invoke-RestMethod "http://127.0.0.1:8000/openapi.json").info.version }
 catch { throw "Cannot reach the app. Run scripts\start.ps1 first." }
-if ($running -ne "0.7.0") { throw "The app is running version $running, not 0.7.0. Stop it and run scripts\start.ps1 again." }
+if ($running -ne "0.8.0") { throw "The app is running version $running, not 0.8.0. Stop it and run scripts\start.ps1 again." }
 
 function Test-Call($Name, $Expected, $Method, $Path, $Body, $Headers = @{}) {
     # A failed check prints in red and the script carries on.
@@ -247,6 +247,35 @@ Test-Call "collection: unknown id" 404 GET "collections/00000000-0000-0000-0000-
 Test-Call "document: remove" 204 DELETE "$c/documents/$($state.documents[0].id)" $null $csrf | Out-Null
 Test-Call "collection: delete" 204 DELETE $c $null $csrf | Out-Null
 Test-Call "collection: deleted" 404 GET $c | Out-Null
+
+# ---- career roadmap ----
+$base = "http://127.0.0.1:8000/api/v1"
+$deadline = (Get-Date).AddDays(84).ToString("yyyy-MM-dd")
+$goal = @{ target_role = "Backend Developer"; hours_per_week = 10; deadline = $deadline; extra_skills = @("Docker") }
+function Copy-Goal($Key, $Value) { $copy = $goal.Clone(); $copy[$Key] = $Value; return $copy }
+Test-Call "goal: missing fields" 422 POST "career/goals" @{} $csrf | Out-Null
+Test-Call "goal: zero hours" 422 POST "career/goals" (Copy-Goal "hours_per_week" 0) $csrf | Out-Null
+Test-Call "goal: too many hours" 422 POST "career/goals" (Copy-Goal "hours_per_week" 61) $csrf | Out-Null
+Test-Call "goal: past deadline" 422 POST "career/goals" (Copy-Goal "deadline" "2020-01-01") $csrf | Out-Null
+Test-Call "goal: wrong type" 422 POST "career/goals" (Copy-Goal "extra_skills" "Docker") $csrf | Out-Null
+$made = Test-Call "goal: create" 201 POST "career/goals" $goal $csrf
+$g = "career/goals/$($made.id)"
+Write-Host "Waiting for practice tasks..."
+foreach ($i in 1..80) {
+    $made = Invoke-RestMethod -Uri "$base/$g" -WebSession $web
+    if (-not $made.planning -or $made.planning.status -in "succeeded", "failed") { break }
+    Start-Sleep -Seconds 3
+}
+if ($made.items.Count -ge 2 -and $made.planning.status -eq "succeeded") { Write-Host "[PASS] roadmap: $(($made.items | ForEach-Object skill) -join ' -> ')" -ForegroundColor Green }
+else { Write-Host "[FAIL] roadmap: $($made.planning.error)" -ForegroundColor Red; $script:failures++ }
+Test-Call "goal: mark done" 200 POST "$g/items/$($made.items[0].id)" @{ done = $true } $csrf | Out-Null
+Test-Call "goal: done wrong type" 422 POST "$g/items/$($made.items[0].id)" @{ done = "maybe" } $csrf | Out-Null
+Test-Call "goal: unknown item" 404 POST "$g/items/00000000-0000-0000-0000-000000000000" @{ done = $true } $csrf | Out-Null
+Test-Call "goal: replan" 200 POST "$g/replan" (Copy-Goal "hours_per_week" 5) $csrf | Out-Null
+Test-Call "dashboard" 200 GET "career/dashboard" | Out-Null
+Test-Call "goal: unknown id" 404 GET "career/goals/00000000-0000-0000-0000-000000000000" | Out-Null
+Test-Call "goal: delete" 204 DELETE $g $null $csrf | Out-Null
+Test-Call "goal: deleted" 404 GET $g | Out-Null
 
 Test-Call "delete file" 204 DELETE $id $null $csrf | Out-Null
 Test-Call "deleted file" 404 GET $id | Out-Null

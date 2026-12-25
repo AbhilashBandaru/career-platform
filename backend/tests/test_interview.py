@@ -11,7 +11,7 @@ from tests_shared import JOB, RESUME, confirmed_job_and_resume, run_all, signed_
 
 BASE = "/api/v1/interviews"
 FEEDBACK = {"quote": "used a queue", "strengths": "Clear.", "improvements": "Add numbers.",
-            "relevance": 4, "correctness": 3, "structure": 4, "specificity": 2, "follow_up": ""}
+            "relevance": 4, "correctness": 3, "structure": 4, "specificity": 2, "follow_up": "", "strong_answer": "Name the tool and the trade-off."}
 LIST = {"questions": [{"category": "technical", "text": f"Question {n}?"} for n in range(1, 6)]}
 
 

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.auth import repository, security
 from app.auth.models import User, UserSession
 from app.core.config import get_settings
+from app.career import service as career
 from app.core.errors import ApiError
 from app.documents import service as documents
 from app.files import service as files
@@ -113,6 +114,7 @@ def export_data(db: Session, user: User) -> dict:
         "jobs": jobs.export_jobs(db, user.id),
         "collections": documents.export_documents(db, user.id),
         "interviews": interviews.export_sessions(db, user.id),
+        "goals": career.export_goals(db, user.id),
         "activity": [{"action": e.action, "at": e.created_at.isoformat()}
                      for e in repository.list_events(db, user.id)],
     }

@@ -41,4 +41,5 @@ class Assessment(BaseModel):
     correctness: int = Field(ge=1, le=5)
     structure: int = Field(ge=1, le=5)
     specificity: int = Field(ge=1, le=5)
+    strong_answer: str
     follow_up: str

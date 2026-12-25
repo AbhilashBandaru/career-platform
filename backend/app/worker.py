@@ -15,6 +15,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.ai.structured import AIError
+from app.career import service as career
 from app.core import database
 from app.core.config import get_settings
 from app.documents import service as documents
@@ -103,6 +104,9 @@ def execute(db: Session, task: Task) -> None:
         finish(db, task.id, "succeeded")
     elif task.type == "assess":
         interviews.assess_answer(db, task.question_id)
+        finish(db, task.id, "succeeded")
+    elif task.type == "plan":
+        career.prepare_tasks(db, task.goal_id)
         finish(db, task.id, "succeeded")
     else:
         resume.run_task(db, task.type, task.version_id)

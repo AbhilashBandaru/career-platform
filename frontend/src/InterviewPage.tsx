@@ -126,8 +126,9 @@ export default function InterviewPage() {
                   <>
                     <span>{CRITERIA.map((c) => `${c} ${q.feedback![c]}`).join(", ")} (out of 5)</span>
                     {q.feedback.quote && <span>You said: “{q.feedback.quote}”</span>}
-                    <span>Good: {q.feedback.strengths}</span>
+                    {q.feedback.strengths && <span>Good: {q.feedback.strengths}</span>}
                     <span>Improve: {q.feedback.improvements}</span>
+                    {q.feedback.strong_answer && <span>A strong answer covers: {q.feedback.strong_answer}</span>}
                   </>
                 )}
               </li>

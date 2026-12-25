@@ -165,7 +165,7 @@ export const askQuestion = (id: string, question: string) =>
   collection(`/${id}/questions`, "POST", { question });
 
 export type Feedback = {
-  quote: string; strengths: string; improvements: string;
+  quote: string; strengths: string; improvements: string; strong_answer?: string;
   relevance: number; correctness: number; structure: number; specificity: number;
 };
 export type Interview = {
@@ -191,3 +191,30 @@ export const answerQuestion = (id: string, questionId: string, answer: string) =
 export const retryInterview = (id: string) => interview(`/${id}/retry`, "POST");
 export const finishInterview = (id: string) => interview(`/${id}/finish`, "POST");
 export const deleteInterview = async (id: string) => void (await call(`interviews/${id}`, "DELETE"));
+
+export type Goal = {
+  id: string; target_role: string; hours_per_week: number; deadline: string; extra_skills: string[];
+  progress: number; hours_left: number; over_deadline: number;
+  planning: { status: string; error: string | null } | null;
+  items: {
+    id: string; skill: string; hours: number; week: number | null; reason: string; url: string;
+    tasks: string[]; tailored: boolean; done: boolean;
+  }[];
+};
+export type GoalInput = Pick<Goal, "target_role" | "hours_per_week" | "deadline" | "extra_skills">;
+export type Dashboard = {
+  files: number; resume_score: number | null; jobs: Record<string, number>; best_match: number | null;
+  interviews: number; latest_interview: number | null;
+  goals: { target_role: string; progress: number }[];
+  profile: { have: string[]; gaps: { skill: string; jobs: number }[] };
+};
+const goalCall = async (path: string, method = "GET", body?: unknown): Promise<Goal> =>
+  (await call(`career/goals${path}`, method, body)).json();
+export const dashboard = async (): Promise<Dashboard> => (await call("career/dashboard")).json();
+export const listGoals = async (): Promise<Goal[]> => (await call("career/goals")).json();
+export const createGoal = (input: GoalInput) => goalCall("", "POST", input);
+export const getGoal = (id: string) => goalCall(`/${id}`);
+export const replanGoal = (id: string, input: GoalInput) => goalCall(`/${id}/replan`, "POST", input);
+export const setDone = (id: string, itemId: string, done: boolean) =>
+  goalCall(`/${id}/items/${itemId}`, "POST", { done });
+export const deleteGoal = async (id: string) => void (await call(`career/goals/${id}`, "DELETE"));

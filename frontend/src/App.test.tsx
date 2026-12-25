@@ -6,6 +6,9 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const signedIn = { user: { email: "asha@example.com", created_at: "2026-01-01" }, csrf_token: "tok" };
 const healthy = { status: "ok", database: { ok: true, message: "" }, ai_model: { ok: true, message: "" } };
 
+const board = { files: 0, resume_score: null, jobs: {}, best_match: null, interviews: 0,
+  latest_interview: null, goals: [], profile: { have: [], gaps: [] } };
+
 function server(routes: Record<string, () => Response>) {
   const mock = vi.fn(async (url: string, options: RequestInit = {}) => {
     const key = `${options.method ?? "GET"} ${url.replace("/api/v1/", "")}`;
@@ -28,6 +31,7 @@ it("signs in, then signs out sending the CSRF token", async () => {
     "GET auth/me": () => json({ error: { message: "Please sign in." } }, 401),
     "POST auth/login": () => json(signedIn),
     "GET health": () => json(healthy),
+    "GET career/dashboard": () => json(board),
     "POST auth/logout": () => new Response(null, { status: 204 }),
   });
   render(<App />);
@@ -60,6 +64,7 @@ it("creates an account", async () => {
     "GET auth/me": () => json({}, 401),
     "POST auth/register": () => json(signedIn, 201),
     "GET health": () => json(healthy),
+    "GET career/dashboard": () => json(board),
   });
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "Create a new account" }));
@@ -73,6 +78,7 @@ it("deletes the account and returns to sign in", async () => {
   server({
     "GET auth/me": () => json(signedIn),
     "GET health": () => json(healthy),
+    "GET career/dashboard": () => json(board),
     "DELETE auth/me": () => new Response(null, { status: 204 }),
   });
   render(<App />);

@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.auth.routes import router as auth_router
+from app.career.routes import router as career_router
 from app.core.errors import install_error_handling
 from app.documents.routes import router as documents_router
 from app.files.routes import limit_upload_size
@@ -17,7 +18,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AI Career Intelligence Platform", version="0.7.0")
+    app = FastAPI(title="AI Career Intelligence Platform", version="0.8.0")
     app.middleware("http")(limit_upload_size)  # inside error handling, before body parsing
     install_error_handling(app)
     # Rejects requests addressed to any other host name (DNS rebinding protection).
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs_router)
     app.include_router(documents_router)
     app.include_router(interview_router)
+    app.include_router(career_router)
     return app
 
 

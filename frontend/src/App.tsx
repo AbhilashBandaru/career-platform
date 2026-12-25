@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import AccountPage from "./AccountPage";
+import CareerPage from "./CareerPage";
+import DashboardPage from "./DashboardPage";
 import DocumentsPage from "./DocumentsPage";
 import FilesPage from "./FilesPage";
 import InterviewPage from "./InterviewPage";
@@ -7,9 +9,8 @@ import JobsPage from "./JobsPage";
 import ResumePage from "./ResumePage";
 import { ApiError, currentAccount, logout, type Account } from "./api";
 import SignIn from "./SignIn";
-import StatusPanel from "./StatusPanel";
 
-const PAGES = { dashboard: "Dashboard", files: "Files", resume: "Resume", jobs: "Jobs", documents: "Documents", interview: "Interview", account: "Account" };
+const PAGES = { dashboard: "Dashboard", files: "Files", resume: "Resume", jobs: "Jobs", documents: "Documents", interview: "Interview", career: "Career", account: "Account" };
 type Page = keyof typeof PAGES;
 
 export default function App() {
@@ -68,7 +69,8 @@ export default function App() {
       </nav>
       <main>
         {error && <p role="alert">{error}</p>}
-        {page === "dashboard" && <StatusPanel />}
+        {page === "dashboard" && <DashboardPage />}
+        {page === "career" && <CareerPage />}
         {page === "files" && <FilesPage />}
         {page === "resume" && <ResumePage />}
         {page === "jobs" && <JobsPage />}

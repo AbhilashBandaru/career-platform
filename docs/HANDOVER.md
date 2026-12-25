@@ -17,8 +17,11 @@ qwen3.5:4b resume skill F1 1.00; qwen3.5:2b 0.50 (dropped). Job eval score not r
 
 ## Milestone 6: CLOSED (rag_eval 11/11 with MIN_RERANK_SCORE=-20, now the default)
 
-## Current milestone: 7 (Interview Intelligence)
-State: delivered. WAITING for test.ps1, api-check.ps1 and evals.interview_eval results.
+## Milestone 7: CLOSED (tests, api-check, interview_eval 3/3 passed on the owner's PC)
+
+## Current milestone: 8 (Career roadmaps and dashboard)
+State: delivered. WAITING for test.ps1 and api-check.ps1 results.
+Learning links in career/catalogue.py have not been opened by the developer: owner to spot-check.
 Not yet on GitHub (owner will push later, as a public repository).
 
 ## File map
@@ -29,8 +32,9 @@ Not yet on GitHub (owner will push later, as a public repository).
 - backend/app/jobs: catalogue (skills.py), matching.py, service
 - backend/app/documents: chunking, search, answering; backend/app/ai/embeddings.py
 - backend/app/interview: coach (prompts), service (state machine)
+- backend/app/career: catalogue, planner (code), coach (draft-check-revise), service
 - evals/interview_eval.py, evals/rag_eval.py, evals/resume_extraction.py: skill F1 on invented resumes
-- backend/migrations: 0001 pgvector, 0002 accounts, 0003 files, 0004 resumes, 0005 jobs, 0006 documents, 0007 interviews
+- backend/migrations: 0001 pgvector, 0002 accounts, 0003 files, 0004 resumes, 0005 jobs, 0006 documents, 0007 interviews, 0008 career
 - backend/tests, frontend/src, evals/benchmark.py, scripts/*.ps1
 
 ## Decisions
@@ -59,4 +63,7 @@ Not yet on GitHub (owner will push later, as a public repository).
 
 - Interview: 5 questions, at most 3 follow-ups, none on a follow-up; report computed in code.
 
-## Next: Milestone 8 (Career roadmaps and dashboard)
+- Roadmap order and hours are computed in code; AI only writes practice tasks.
+- Deferred: a user_skills table (profile is computed on demand).
+
+## Next: Milestone 9 (security, performance, accessibility hardening)
